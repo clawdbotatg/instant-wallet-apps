@@ -31,7 +31,7 @@ To try it, add `http://localhost:5174/ens` as a custom app in the wallet.
 
 A copy of Instant Wallet on your own computer (`./run-local.sh` in
 [instant-wallet](https://github.com/clawdbotatg/instant-wallet)) gets these apps by itself: it clones this repo,
-builds it and serves it at `https://local.instantwallet.io:8443`. Nothing to do here.
+builds it and serves it at `https://local.instantwallet.io:4174`. Nothing to do here.
 
 By hand:
 
