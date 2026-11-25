@@ -27,6 +27,33 @@ npm run build      # tsc + vite build into dist/
 
 To try it, add `http://localhost:5174/ens` as a custom app in the wallet.
 
+## Run it on your own computer, beside your own wallet
+
+A copy of Instant Wallet on your own computer (`./run-local.sh` in
+[instant-wallet](https://github.com/clawdbotatg/instant-wallet)) gets these apps by itself: it clones this repo,
+builds it and serves it at `https://local.instantwallet.io:8443`. Nothing to do here.
+
+By hand:
+
+```sh
+npm install && npm run build
+node tools/serve.mjs        # http://127.0.0.1:5174, the built files, no packages needed
+```
+
+`tools/serve.mjs` takes `PORT`, `FRAMED_BY` (the only page that may frame the apps) and `NO_EXTERNAL_FILE`. While
+that file is there (the wallet's Settings → No external traffic), the browser is told the apps may talk to nobody
+else. What each app then does:
+
+| App | From your node alone | Needs an outside service |
+| --- | --- | --- |
+| Morpho | a short saved list of vaults, your positions, deposit, withdraw | the full vault list and rates (`api.morpho.org`) |
+| Earn | Aave, Compound, Spark; Morpho's saved vaults | Morpho's full list and rates |
+| Borrow | Aave, Compound; the pinned Morpho markets | Morpho's rates |
+| Stake ETH | Lido on Ethereum | cbETH and rETH (a swap through LI.FI, `li.quest`) |
+| ENS | registering a name, setting the primary name | finding names that point at the wallet (`graphql.ens.dev`) |
+
+The chain reads never leave the wallet: they go through its `rpcCall` to the node it uses.
+
 ## Look
 
 The apps wear Instant Wallet's look. `src/style.css` is the wallet's colors and parts, copied from its
