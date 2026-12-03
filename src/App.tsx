@@ -14,7 +14,9 @@ export function App() {
   if (path === "/morpho") return <MorphoApp />;
   return (
     <Page title="Instant Wallet Apps">
-      <p className="big">Apps for Instant Wallet and Safe{"{"}Wallet{"}"}.</p>
+      <p className="big">
+        Apps for <a href="https://instantwallet.io">Instant Wallet</a> and Safe{"{"}Wallet{"}"}.
+      </p>
       <div className="card links">
         <div>
           <a href="/ens">ENS</a>: get a name like alice.eth
