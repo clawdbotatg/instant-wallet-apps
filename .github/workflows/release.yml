@@ -1,0 +1,52 @@
+# Builds the apps, signs the list of every file's hash, and hands back exactly what goes on instantwallet.app.
+#
+# WebCat (webcat.tech): instantwallet.app is enrolled with THIS file, on main, as the only signer
+# (.well-known/webcat/enrollment.json). Renaming or moving this file, or signing from another branch, makes
+# every release fail to verify until the site is enrolled again (a day's wait). README: "Signed releases".
+#
+# It does not deploy: no Vercel token lives in GitHub. `tools/release.sh` downloads the result and deploys it.
+name: release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write # lets the job get a Sigstore certificate that names this workflow
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # WebCat's tool, from source at one commit: the copy on npm (0.1.2) has no `init`, `csp` or `site check`
+      - name: webcat-cli
+        run: |
+          git clone https://github.com/freedomofpress/webcat-cli "$RUNNER_TEMP/webcat-cli"
+          cd "$RUNNER_TEMP/webcat-cli"
+          git checkout 211c6fc686eb2b04e927d43f77b56379901775ac
+          npm ci && npm run build
+          printf '#!/bin/sh\nexec node "%s/dist/cli.cjs" "$@"\n' "$PWD" > "$RUNNER_TEMP/webcat" && chmod +x "$RUNNER_TEMP/webcat"
+      - name: sign
+        run: |
+          v="$(date -u +%Y.%-m.%-d).${GITHUB_RUN_NUMBER}+${GITHUB_SHA::7}"
+          node -e 'const f="webcat.config.json",c=JSON.parse(fs.readFileSync(f));c.version=process.argv[1];fs.writeFileSync(f,JSON.stringify(c,null,2)+"\n")' "$v"
+          "$RUNNER_TEMP/webcat" manifest generate --type sigstore -d dist -o manifest.json
+          "$RUNNER_TEMP/webcat" manifest sign --type sigstore -i manifest.json -o manifest.signed.json
+          "$RUNNER_TEMP/webcat" bundle create -e .well-known/webcat/enrollment.json -m manifest.signed.json -o dist/.well-known/webcat/bundle.json
+          cp .well-known/webcat/enrollment.json dist/.well-known/webcat/enrollment.json
+          "$RUNNER_TEMP/webcat" manifest verify dist/.well-known/webcat/bundle.json
+          echo "version $v" >> "$GITHUB_STEP_SUMMARY"
+      - run: node tools/vercel-output.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vercel-output
+          path: .vercel/output
+          include-hidden-files: true
+          if-no-files-found: error

@@ -1,0 +1,11 @@
+{
+  "app": "https://github.com/clawdbotatg/instant-wallet-apps",
+  "version": "0.1.0",
+  "default_csp": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src https: wss:; manifest-src 'self'; frame-src 'none'; object-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'",
+  "default_index": "index.html",
+  "fallbacks": [
+    "/index.html"
+  ],
+  "wasm": [],
+  "extra_csp": {}
+}

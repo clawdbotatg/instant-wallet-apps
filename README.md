@@ -27,6 +27,24 @@ npm run build      # tsc + vite build into dist/
 
 To try it, add `http://localhost:5174/ens` as a custom app in the wallet.
 
+## Signed releases (WebCat)
+
+The apps are on [instantwallet.app](https://instantwallet.app), enrolled in [WebCat](https://webcat.tech) (a test
+network for now). Every file's hash is in a list signed by this repo's `release` workflow, and a browser with the
+WebCat extension refuses a page that isn't on that list. Instant Wallet reads the same list.
+
+To release: push to `main`, wait for the `release` run, then `tools/release.sh`. It downloads what the run signed
+and deploys those exact files. **Never `vercel --prod` from a checkout**: that serves files nobody signed, and
+WebCat users get an error page.
+
+- `.well-known/webcat/enrollment.json`: who may sign. Only `.github/workflows/release.yml` on `main`. Its hash is
+  on WebCat's chain: a change (the workflow renamed, another branch) takes a day to take effect, and until then
+  new releases don't verify. Change it with `webcat init`, then `webcat enrollment submit instantwallet.app`.
+- `webcat.config.json`: the content policy, sent on every response. It lets the apps load only their own scripts.
+  Change it there and in `vercel.json` together (`tools/vercel-output.mjs` fails when they differ).
+- A signed release is good for 180 days (`max_age`). Release again before then.
+- Check the live site: `webcat site check instantwallet.app` ([webcat-cli](https://github.com/freedomofpress/webcat-cli), built from source).
+
 ## Run it on your own computer, beside your own wallet
 
 A copy of Instant Wallet on your own computer (`./run-local.sh` in
