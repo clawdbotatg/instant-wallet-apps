@@ -92,8 +92,22 @@ export function orderOf(chainId: number, side: Side, s: Step, safe: Address, val
 
 const call = (to: Address, functionName: any, args: any[], value?: bigint): Call => ({ to, value, data: encodeFunctionData({ abi, functionName, args } as any) });
 
-/** What the wallet already has for the ladder's coin: `waiting` is what its steps still to fill will take. */
+/** What the wallet already has for the coin being sold: `waiting` is what this app's own orders still to fill will take. */
 export type Held = { eth: bigint; coin: bigint; allowance: bigint; waiting: bigint };
+
+/**
+ * What CoW has been promised of the coin: what it may take, when that is more than this app's own orders need (the
+ * Daily app and the Ladder share the one approval, and a fill lowers it by itself). Never an unlimited approval
+ * someone set elsewhere: then only this app's own orders count.
+ */
+const LOTS = 2n ** 128n;
+export const promised = (h: Held): bigint => (h.allowance > h.waiting && h.allowance < LOTS ? h.allowance : h.waiting);
+/** What CoW must be able to take after `add` more is ordered and `freed` is taken off, and whether to say so on chain. */
+export function needs(h: Held, add: bigint, freed: bigint): { need: bigint; approve: boolean } {
+  const base = promised(h);
+  const need = (base > freed ? base - freed : 0n) + add;
+  return { need, approve: h.allowance < LOTS && h.allowance !== need };
+}
 
 /**
  * The one transaction that places a ladder: wrap what's missing (sell), let CoW take the steps' total on top of what
@@ -102,13 +116,13 @@ export type Held = { eth: bigint; coin: bigint; allowance: bigint; waiting: bigi
 export function placeCalls(chainId: number, side: Side, orders: Order[], safe: Address, h: Held): Call[] {
   const n = NETS[chainId];
   const coin = side === "sell" ? n.weth : n.usdc;
-  const need = h.waiting + orders.reduce((a, o) => a + o.sellAmount, 0n);
+  const { need, approve } = needs(h, orders.reduce((a, o) => a + o.sellAmount, 0n), 0n);
   const calls: Call[] = [];
   if (need > h.coin) {
     if (side === "buy" || need - h.coin > h.eth) throw new Error("That is more than you have.");
     calls.push(call(n.weth, "deposit", [], need - h.coin));
   }
-  if (h.allowance !== need) calls.push(call(coin, "approve", [VAULT_RELAYER, need]));
+  if (approve) calls.push(call(coin, "approve", [VAULT_RELAYER, need]));
   for (const o of orders) calls.push(call(SETTLEMENT, "setPreSignature", [orderUid(chainId, o, safe), true]));
   return calls;
 }
@@ -120,9 +134,9 @@ export function placeCalls(chainId: number, side: Side, orders: Order[], safe: A
 export function removeCalls(chainId: number, side: Side, gone: { uid: Hex; left: bigint }[], h: Held): Call[] {
   const n = NETS[chainId];
   const freed = gone.reduce((a, g) => a + g.left, 0n);
-  const need = h.waiting > freed ? h.waiting - freed : 0n;
+  const { need, approve } = needs(h, 0n, freed);
   const calls = gone.map(g => call(SETTLEMENT, "setPreSignature", [g.uid, false]));
-  if (h.allowance !== need) calls.push(call(side === "sell" ? n.weth : n.usdc, "approve", [VAULT_RELAYER, need]));
+  if (approve) calls.push(call(side === "sell" ? n.weth : n.usdc, "approve", [VAULT_RELAYER, need]));
   const back = h.coin > need ? (h.coin - need < freed ? h.coin - need : freed) : 0n;
   if (side === "sell" && back > 0n) calls.push(call(n.weth, "withdraw", [back]));
   return calls;

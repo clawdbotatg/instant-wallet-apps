@@ -4,7 +4,7 @@ import { usePublicClient } from "wagmi";
 import { formatEther, formatUnits, parseEther, parseUnits, type Address, type Hex, type PublicClient } from "viem";
 import { Box, Field, Gate, Get, Go, Net, Only, Progress, Remove, Result, Row, Rows, Tabs } from "../ui";
 import { errText, sendCalls, waitReceipt, type Call } from "../tx";
-import { MAX_STEPS, NETS, SETTLEMENT, VALID_S, VAULT_RELAYER, abi, announce, listed, orderOf, placeCalls, removeCalls, steps, type Held, type Listed, type Side } from "./cow";
+import { MAX_STEPS, NETS, SETTLEMENT, VALID_S, VAULT_RELAYER, abi, announce, listed, orderOf, placeCalls, promised, removeCalls, steps, type Held, type Listed, type Side } from "./cow";
 
 export function LadderApp() {
   return (
@@ -91,7 +91,7 @@ function Ladder({ safe, chainId }: { safe: Address; chainId: number }) {
   const plan = amount && amount > 0n && g > 0 && first > 0 && n > 0 ? steps(side, amount, first, g, Math.min(n, MAX_STEPS)) : [];
   const total = plan.reduce((a, s) => a + s.sell, 0n);
   const h = d?.held[side];
-  const have = h ? (sell ? h.eth + h.coin : h.coin) - h.waiting : 0n;
+  const have = h ? (sell ? h.eth + h.coin : h.coin) - promised(h) : 0n;
   const past = !!d && (sell ? first <= d.price : first >= d.price);
   const wrong =
     !d || !plan.length ? null

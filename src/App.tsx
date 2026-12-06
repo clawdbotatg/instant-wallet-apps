@@ -1,5 +1,6 @@
 import { BorrowApp } from "./borrow/BorrowApp";
 import { EarnApp } from "./earn/EarnApp";
+import { DailyApp } from "./daily/DailyApp";
 import { LadderApp } from "./ladder/LadderApp";
 import { EnsApp } from "./ens/EnsApp";
 import { MorphoApp } from "./morpho/MorphoApp";
@@ -14,6 +15,7 @@ export function App() {
   if (path === "/stake") return <StakeApp />;
   if (path === "/morpho") return <MorphoApp />;
   if (path === "/ladder") return <LadderApp />;
+  if (path === "/daily") return <DailyApp />;
   return (
     <Page title="Instant Wallet Apps">
       <p className="big">
@@ -37,6 +39,9 @@ export function App() {
         </div>
         <div>
           <a href="/ladder">Ladder</a>: sell a little ETH each time its price steps up, or buy as it steps down (CoW)
+        </div>
+        <div>
+          <a href="/daily">Daily</a>: buy a little ETH every day, or sell a little (CoW)
         </div>
       </div>
     </Page>

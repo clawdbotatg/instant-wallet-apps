@@ -1,0 +1,7 @@
+{
+  "name": "Daily",
+  "description": "Buy a little ETH every day, or sell a little. A CoW Protocol TWAP order.",
+  "iconPath": "icon.svg",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "safe_apps_permissions": []
+}
