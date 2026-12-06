@@ -15,10 +15,10 @@ export const VAULT_RELAYER: Address = "0xC92E8bdf79f0507f65a392b0ab4667716BFE011
 /** How CoW names the network's own coin as what you get. */
 export const NATIVE: Address = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
 
-export type Net = { api: string; weth: Address; usdc: Address; /** Chainlink ETH / USD, 8 decimals */ feed: Address };
+export type Net = { api: string; weth: Address; usdc: Address; /** Chainlink ETH / USD, 8 decimals */ feed: Address; /** Chainlink USDC / USD */ usdcFeed: Address };
 export const NETS: Record<number, Net> = {
-  1: { api: "mainnet", weth: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", feed: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419" },
-  8453: { api: "base", weth: "0x4200000000000000000000000000000000000006", usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", feed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70" },
+  1: { api: "mainnet", weth: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", feed: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419", usdcFeed: "0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6" },
+  8453: { api: "base", weth: "0x4200000000000000000000000000000000000006", usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", feed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70", usdcFeed: "0x7e860098F58bBFC8648a4311b374B1D669a2bc6B" },
 };
 export const apiUrl = (chainId: number) => `https://api.cow.fi/${NETS[chainId].api}/api/v1`;
 

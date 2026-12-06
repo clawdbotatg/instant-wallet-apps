@@ -4,6 +4,7 @@ import { DailyApp } from "./daily/DailyApp";
 import { LadderApp } from "./ladder/LadderApp";
 import { EnsApp } from "./ens/EnsApp";
 import { MorphoApp } from "./morpho/MorphoApp";
+import { StopApp } from "./stop/StopApp";
 import { StakeApp } from "./stake/StakeApp";
 import { Page } from "./ui";
 
@@ -16,6 +17,7 @@ export function App() {
   if (path === "/morpho") return <MorphoApp />;
   if (path === "/ladder") return <LadderApp />;
   if (path === "/daily") return <DailyApp />;
+  if (path === "/stop") return <StopApp />;
   return (
     <Page title="Instant Wallet Apps">
       <p className="big">
@@ -42,6 +44,9 @@ export function App() {
         </div>
         <div>
           <a href="/daily">Daily</a>: buy a little ETH every day, or sell a little (CoW)
+        </div>
+        <div>
+          <a href="/stop">Stop loss</a>: sell your ETH if its price drops to a line (CoW)
         </div>
       </div>
     </Page>

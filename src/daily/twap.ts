@@ -1,4 +1,4 @@
-import { type Address, type Hex, decodeAbiParameters, domainSeparator, encodeAbiParameters, encodeFunctionData, keccak256, parseAbi, toHex } from "viem";
+import { type Address, type Hex, type PublicClient, decodeAbiParameters, decodeEventLog, domainSeparator, encodeAbiParameters, encodeFunctionData, keccak256, pad, parseAbi, toEventSelector, toHex } from "viem";
 import type { Call } from "../tx";
 import { NATIVE, NETS, SETTLEMENT, VAULT_RELAYER, abi as coin, needs, type Held, type Order, type Side } from "../ladder/cow";
 
@@ -28,6 +28,7 @@ export const MAX_PLANS = 5;
 const P = "(address handler, bytes32 salt, bytes staticInput)";
 export const abi = parseAbi([
   `function createWithContext(${P} params, address factory, bytes data, bool dispatch)`,
+  `function create(${P} params, bool dispatch)`,
   "function remove(bytes32 singleOrderHash)",
   "function singleOrders(address owner, bytes32 hash) view returns (bool)",
   "function cabinet(address owner, bytes32 ctx) view returns (bytes32)",
@@ -37,6 +38,38 @@ export const abi = parseAbi([
   "function setDomainVerifier(bytes32 domainSeparator, address newVerifier)",
   "function setFallbackHandler(address handler)",
 ]);
+
+const CREATED = toEventSelector("ConditionalOrderCreated(address,(address,bytes32,bytes))");
+/** How far back a standing order can have started: a year, in blocks. */
+const BACK: Record<number, bigint> = { 1: 2_700_000n, 8453: 16_000_000n };
+
+/** Whether the wallet can hold a standing CoW order: on the handler, with ComposableCoW checking its CoW orders. */
+export async function ready(client: PublicClient, chainId: number, safe: Address): Promise<boolean> {
+  const [slot, checker] = await Promise.all([
+    client.getStorageAt({ address: safe, slot: HANDLER_SLOT }),
+    client.readContract({ address: HANDLER, abi, functionName: "domainVerifiers", args: [safe, cowDomain(chainId)] }),
+  ]);
+  return !!slot && BigInt(slot) === BigInt(HANDLER) && checker.toLowerCase() === COMPOSABLE.toLowerCase();
+}
+
+/** Every standing order this wallet ever placed, from ComposableCoW's own events. Null when they can't be read. */
+export async function placed(client: PublicClient, chainId: number, safe: Address): Promise<Params[] | null> {
+  try {
+    const latest = await client.getBlockNumber();
+    const logs = (await (client.request as any)({ method: "eth_getLogs", params: [{ address: COMPOSABLE, topics: [CREATED, pad(safe).toLowerCase()], fromBlock: toHex(latest > BACK[chainId] ? latest - BACK[chainId] : 0n), toBlock: "latest" }] })) as { topics: Hex[]; data: Hex }[];
+    const out: Params[] = [];
+    for (const l of logs) {
+      try {
+        out.push((decodeEventLog({ abi, eventName: "ConditionalOrderCreated", topics: l.topics as any, data: l.data }).args as any).params as Params);
+      } catch {
+        // not an order
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
 
 export const APP_DATA = JSON.stringify({ appCode: "Instant Wallet Daily", metadata: { orderClass: { orderClass: "twap" } }, version: "1.3.0" });
 export const APP_DATA_HASH = keccak256(toHex(APP_DATA));

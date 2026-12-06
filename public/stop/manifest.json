@@ -1,0 +1,7 @@
+{
+  "name": "Stop loss",
+  "description": "Sell your ETH for USDC if its price drops to a line. A CoW Protocol stop-loss order.",
+  "iconPath": "icon.svg",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "safe_apps_permissions": []
+}

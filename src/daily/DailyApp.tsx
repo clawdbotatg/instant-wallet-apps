@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { usePublicClient } from "wagmi";
-import { decodeEventLog, formatEther, formatUnits, pad, parseEther, parseUnits, toEventSelector, toHex, type Address, type Hex, type PublicClient } from "viem";
+import { formatEther, formatUnits, parseEther, parseUnits, toHex, type Address, type Hex, type PublicClient } from "viem";
 import { Box, Field, Gate, Get, Go, KV, Net, Only, Progress, Remove, Result, Row, Rows, Tabs } from "../ui";
 import { errText, sendCalls, waitReceipt, type Call } from "../tx";
 import { NETS, SETTLEMENT, VAULT_RELAYER, abi as coin, orderUid, promised, type Held, type Side } from "../ladder/cow";
-import { COMPOSABLE, HANDLER, HANDLER_SLOT, MAX_PARTS, MAX_PLANS, abi, announce, cowDomain, hashOf, partOf, planOf, startCalls, stopCalls, type Params, type Plan } from "./twap";
+import { COMPOSABLE, MAX_PARTS, MAX_PLANS, abi, announce, hashOf, partOf, placed, planOf, ready, startCalls, stopCalls, type Params, type Plan } from "./twap";
 
 export function DailyApp() {
   return (
@@ -17,10 +17,6 @@ export function DailyApp() {
 
 const EVERY = { Hour: 3600, Day: 86400, Week: 7 * 86400 } as const;
 type Every = keyof typeof EVERY;
-const CREATED = toEventSelector("ConditionalOrderCreated(address,(address,bytes32,bytes))");
-/** How far back a plan can have started: the longest plan, in blocks. */
-const BACK: Record<number, bigint> = { 1: 2_700_000n, 8453: 16_000_000n };
-
 type Mine = Plan & { hash: Hex; start: number; done: number; got: bigint; left: bigint; over: boolean; next: number };
 
 /**
@@ -30,10 +26,9 @@ type Mine = Plan & { hash: Hex; start: number; done: number; got: bigint; left: 
  */
 async function read(client: PublicClient, chainId: number, safe: Address) {
   const n = NETS[chainId];
-  const latest = await client.getBlockNumber();
-  const [eth, slot, r, logs] = await Promise.all([
+  const [eth, isReady, r, list] = await Promise.all([
     client.getBalance({ address: safe }),
-    client.getStorageAt({ address: safe, slot: HANDLER_SLOT }),
+    ready(client, chainId, safe),
     client.multicall({
       allowFailure: false,
       contracts: [
@@ -42,21 +37,14 @@ async function read(client: PublicClient, chainId: number, safe: Address) {
         { address: n.usdc, abi: coin, functionName: "balanceOf", args: [safe] },
         { address: n.weth, abi: coin, functionName: "allowance", args: [safe, VAULT_RELAYER] },
         { address: n.usdc, abi: coin, functionName: "allowance", args: [safe, VAULT_RELAYER] },
-        { address: HANDLER, abi, functionName: "domainVerifiers", args: [safe, cowDomain(chainId)] },
       ],
     }),
-    (client.request as any)({ method: "eth_getLogs", params: [{ address: COMPOSABLE, topics: [CREATED, pad(safe).toLowerCase()], fromBlock: toHex(latest > BACK[chainId] ? latest - BACK[chainId] : 0n), toBlock: "latest" }] }).catch(() => null) as Promise<{ topics: Hex[]; data: Hex }[] | null>,
+    placed(client, chainId, safe),
   ]);
-  const ready = !!slot && BigInt(slot) === BigInt(HANDLER) && (r[5] as string).toLowerCase() === COMPOSABLE.toLowerCase();
   const found = new Map<Hex, { x: Params; p: Plan }>();
-  for (const l of logs ?? []) {
-    try {
-      const x = (decodeEventLog({ abi, eventName: "ConditionalOrderCreated", topics: l.topics as any, data: l.data }).args as any).params as Params;
-      const p = planOf(chainId, x, safe);
-      if (p) found.set(hashOf(x), { x, p });
-    } catch {
-      // not one of ours
-    }
+  for (const x of list ?? []) {
+    const p = planOf(chainId, x, safe);
+    if (p) found.set(hashOf(x), { x, p });
   }
   const all = [...found.entries()];
   const st = all.length
@@ -85,7 +73,7 @@ async function read(client: PublicClient, chainId: number, safe: Address) {
     sell: { eth, coin: r[1] as bigint, allowance: r[3] as bigint, waiting: waiting("sell") },
     buy: { eth, coin: r[2] as bigint, allowance: r[4] as bigint, waiting: waiting("buy") },
   };
-  return { price: Number((r[0] as readonly bigint[])[1]) / 1e8, held, mine, ready, listed: logs !== null };
+  return { price: Number((r[0] as readonly bigint[])[1]) / 1e8, held, mine, ready: isReady, listed: list !== null };
 }
 
 function Daily({ safe, chainId }: { safe: Address; chainId: number }) {
@@ -153,7 +141,7 @@ function Daily({ safe, chainId }: { safe: Address; chainId: number }) {
   const start = () =>
     run(async () => {
       const now = await read(client, chainId, safe);
-      if (!now.ready) throw new Error("Turn on repeating orders in Settings first.");
+      if (!now.ready) throw new Error("Turn on standing orders in Settings first.");
       await announce(chainId);
       return startCalls(chainId, plan!, safe, toHex(crypto.getRandomValues(new Uint8Array(32))), now.held[side]);
     });
@@ -188,7 +176,7 @@ function Daily({ safe, chainId }: { safe: Address; chainId: number }) {
         </Field>
         {plan && <KV rows={[["In all", buy ? `${usdc(total)} USDC` : eth(total)], ["Over", long(span)]]} />}
         {wrong && <p className="err">{wrong}</p>}
-        {d && !d.ready && <p className="err">Turn on repeating orders in the wallet&apos;s Settings first.</p>}
+        {d && !d.ready && <p className="err">Turn on standing orders in the wallet&apos;s Settings first.</p>}
         {waiting !== null ? (
           <Progress startedAt={waiting} ms={chainId === 1 ? 20000 : 6000} label="Waiting for the network" />
         ) : (
