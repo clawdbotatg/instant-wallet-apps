@@ -1,0 +1,7 @@
+{
+  "name": "Ladder",
+  "description": "Sell a little ETH each time its price steps up, or buy as it steps down. CoW Protocol limit orders.",
+  "iconPath": "icon.svg",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "safe_apps_permissions": []
+}

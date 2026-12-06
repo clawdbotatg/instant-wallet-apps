@@ -147,5 +147,26 @@ ok(!m || m.apy === null, "and the made-up market's rate isn't shown on it");
   ok(to === null, "and it isn't offered");
 }
 
+// ---- Ladder: CoW's API lists the wallet's orders and takes new ones
+{
+  const { APP_DATA_HASH, NETS, announce, listed, orderOf, orderUid, steps } = await import("../src/ladder/cow");
+  const o = orderOf(8453, "sell", steps("sell", parseEther("0.25"), 1050, 50, 1)[0], safe, 1_900_000_000);
+  const row = (lie: Record<string, unknown> = {}) => ({ uid: orderUid(8453, o, safe), sellToken: o.sellToken, buyToken: o.buyToken, receiver: safe, sellAmount: o.sellAmount.toString(), buyAmount: o.buyAmount.toString(), validTo: o.validTo, appData: APP_DATA_HASH, feeAmount: "0", kind: "sell", partiallyFillable: false, signingScheme: "presign", status: "open", creationDate: "2026-12-06T00:00:00Z", ...lie });
+  const list = async (lie?: Record<string, unknown>) => ((answer = () => [row(lie)]), (await listed(8453, safe)).length);
+  ok((await list()) === 1 && (await listed(8453, safe))[0].price === 1050, "ladder: an honest step is listed at its price ($1,050)");
+  ok((await list({ buyAmount: "1" })) === 0, "ladder: a step shown at another price than its id says is dropped");
+  ok((await list({ sellAmount: parseEther("9").toString() })) === 0, "ladder: a step shown bigger than its id says is dropped");
+  ok((await list({ receiver: thief })) === 0, "ladder: an order that pays someone else is dropped");
+  ok((await list({ buyToken: NETS[8453].weth })) === 0, "ladder: an order in other coins is dropped");
+  ok((await list({ appData: "0x" + "00".repeat(32) })) === 0, "ladder: another app's order is dropped");
+  answer = () => orderUid(8453, { ...o, buyAmount: 1n }, safe);
+  let threw = false;
+  try { await announce(8453, [o], safe); } catch { threw = true; }
+  ok(threw, "ladder: CoW answering with another order's id stops before anything is signed");
+  answer = () => orderUid(8453, o, safe);
+  await announce(8453, [o], safe);
+  ok(true, "ladder: the right id goes on to the wallet");
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nall pass");
 process.exit(fails ? 1 : 0);

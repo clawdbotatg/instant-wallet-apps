@@ -136,13 +136,23 @@ export function Box({ pill, onPill, pillOff, unit, ...input }: { pill?: string; 
   );
 }
 
+/** A box with its name over it (the wallet's .field). */
+export function Field({ name, children }: { name: ReactNode; children: ReactNode }) {
+  return (
+    <div className="field">
+      <span className="fine">{name}</span>
+      {children}
+    </div>
+  );
+}
+
 /** A list in one card (the wallet's .assets). */
 export function Rows({ children }: { children: ReactNode }) {
   return <div className="card assets">{children}</div>;
 }
 
 /** One row of a list (the wallet's .asset): name over a small line, numbers on the right. Tappable with onClick. */
-export function Row({ title, sub, right, rightSub, on, onClick }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; rightSub?: ReactNode; on?: boolean; onClick?: () => void }) {
+export function Row({ title, sub, right, rightSub, on, onClick, end }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; rightSub?: ReactNode; on?: boolean; onClick?: () => void; /** after the numbers: a <Remove> */ end?: ReactNode }) {
   const body = (
     <>
       <div className="grow">
@@ -153,6 +163,7 @@ export function Row({ title, sub, right, rightSub, on, onClick }: { title: React
         <div className="sym">{right}</div>
         {rightSub && <div className="fine">{rightSub}</div>}
       </div>
+      {end}
     </>
   );
   return onClick ? (
@@ -197,6 +208,15 @@ export function White({ disabled, onClick, children }: { disabled?: boolean; onC
   return (
     <button className="btn wide" disabled={disabled} onClick={onClick}>
       {children}
+    </button>
+  );
+}
+
+/** Remove / end something: the small red ✕ (the wallet's <RemoveX>), on the right of its row. */
+export function Remove({ onClick, disabled, label = "Remove" }: { onClick: () => void; disabled?: boolean; label?: string }) {
+  return (
+    <button className="pill stop" style={{ width: 38, padding: 0, justifyContent: "center", flex: "none" }} aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+      ✕
     </button>
   );
 }

@@ -10,6 +10,7 @@ Safe Apps for [Instant Wallet](https://instantwallet.io). They also run as norma
 | `/earn` | Best interest on USDC or ETH (Base and Ethereum): Aave, Compound, Spark Savings (USDC) and the top Morpho vaults in one list, best rate first. Deposit and withdraw. ETH also lists Stake ETH's tokens (they open `/stake`). `?coin=eth` opens on ETH. |
 | `/borrow` | Pick what to borrow (USDC; USDT on Ethereum; ETH), then what to put up (ETH, cbBTC, wstETH; for ETH: wstETH, cbBTC, USDC). Aave, Compound and one Morpho market per pair (pinned in `src/borrow/sources.ts`; the API only gives its rate) in one list, cheapest first. Put up, borrow, repay, take back. "Safe amount" leaves the price room to fall by half. Fork test: `tools/borrow-fork.mts`. |
 | `/stake` | Stake ETH: Lido wstETH, Coinbase cbETH, Rocket Pool rETH, best rate first (each token's ETH value now vs 30 days ago; none for rETH on Base, whose only feed is its market price). Ethereum: Lido mints straight from ETH; the rest swap through LI.FI: the app reads its call and refuses one that isn't LI.FI's contract, takes another amount, pays anyone but this wallet, or could lose over 3% against the token's own rate. A worse price at the tap is shown first, never sent. Shows what you really get and the cost; over 0.5% is red. Unstake = swap back, or Lido's queue on Ethereum (full value, 1–5 days, Claim here). Fork test: `tools/stake-fork.mts`. |
+| `/ladder` | Sell a little ETH each time its price steps up (0.25 ETH every $50), or buy with USDC as it steps down (Base and Ethereum). Each step is a CoW Protocol limit order, good for 180 days. One transaction places a ladder: wrap the ETH, let CoW take exactly the total, switch each order on (`setPreSignature`). A solver fills a step at its price or better; its cost is in the price, so nothing is needed for gas then. The red ✕ switches a step off and gives the ETH back. CoW's API only lists and carries the orders: an order's id is worked out here, and how each stands is read from the chain. Tests: `tools/ladder-fork.mts` (a solver fills at the price, can't under it), `tools/ladder-api-probe.mts` (what CoW's API takes, no money). |
 | `/morpho` | Earn interest on USDC in Morpho vaults (Base and Ethereum). Lists the top vaults, your positions, deposit and withdraw. Here and in `/earn`, a vault from Morpho's API is listed only if Morpho's factory made it and it holds the coin (checked on chain). |
 
 Each app has a manifest at `/<app>/manifest.json` (Safe fetches `${appUrl}/manifest.json`).
@@ -21,7 +22,7 @@ Nothing an API says is signed unchecked: `npx tsx tools/lying-api.mts` (no netwo
 
 ```sh
 npm install
-npm run dev        # http://localhost:5174/ens and /morpho
+npm run dev        # http://localhost:5174/ens, /morpho, /ladder…
 npm run build      # tsc + vite build into dist/
 ```
 
@@ -68,6 +69,7 @@ else. What each app then does:
 | Earn | Aave, Compound, Spark; Morpho's saved vaults | Morpho's full list and rates |
 | Borrow | Aave, Compound; the pinned Morpho markets | Morpho's rates |
 | Stake ETH | Lido on Ethereum | cbETH and rETH (a swap through LI.FI, `li.quest`) |
+| Ladder | nothing | everything: the orders go to CoW (`api.cow.fi`) |
 | ENS | registering a name, setting the primary name | finding names that point at the wallet (`graphql.ens.dev`) |
 
 The chain reads never leave the wallet: they go through its `rpcCall` to the node it uses.
