@@ -6,7 +6,7 @@ import type { Call } from "../tx";
  * AllowanceModule (the one behind Safe{Wallet}'s spending limits), v0.1.0, the same address on Base and Ethereum.
  * Nothing of ours is on chain and nothing runs: the other wallet takes the money itself, when it wants.
  *
- * The giving wallet must have the module on (its Settings: an app can't call into the wallet). Then one transaction
+ * The giving wallet must have the module on (the wallet offers it over the app: an app can't call into the wallet). Then one transaction
  * names the other wallet and sets its allowance. The module can only send that coin, up to that amount a period.
  */
 export const MODULE: Address = "0xCFbFaC74C26F8647cBDb8c5caf80BB5b32E43134";

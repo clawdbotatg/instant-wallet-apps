@@ -9,7 +9,7 @@ import { COMPOSABLE, abi, type Params } from "../daily/twap";
  * contract every block, and it says "sell" only while Chainlink's ETH price is at or under the line. A solver then
  * fills it, for no less than the floor. It fills once.
  *
- * The wallet must hold standing orders (its Settings), as for Daily. What bounds a stop is the approval: exactly
+ * The wallet must hold standing orders (a bar over the app), as for Daily. What bounds a stop is the approval: exactly
  * the ETH it sells, wrapped when the stop is placed.
  */
 export const STOP: Address = "0x412c36e5011cd2517016d243a2dfb37f73a242e7";

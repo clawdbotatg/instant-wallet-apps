@@ -69,7 +69,7 @@ function Stops({ safe, chainId }: { safe: Address; chainId: number }) {
   const [waiting, setWaiting] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text?: string } | null>(null);
   const [t0] = useState(Date.now);
-  const q = useQuery({ queryKey: ["stop", chainId, safe], refetchInterval: 30_000, queryFn: () => read(client, chainId, safe) });
+  const q = useQuery({ queryKey: ["stop", chainId, safe], refetchInterval: x => (x.state.data && !x.state.data.ready ? 4_000 : 30_000), queryFn: () => read(client, chainId, safe) });
   const d = q.data;
 
   // when the boxes are empty: a line a tenth under today's price, a floor a twentieth under the line
@@ -118,7 +118,7 @@ function Stops({ safe, chainId }: { safe: Address; chainId: number }) {
   const place = () =>
     run(async () => {
       const now = await read(client, chainId, safe);
-      if (!now.ready) throw new Error("Turn on standing orders in Settings first.");
+      if (!now.ready) throw new Error("Turn on standing orders first.");
       await announce(chainId);
       const s: Stop = { sell: sell!, line, least, validTo: Math.floor(Date.now() / 1000) + VALID_S };
       return placeCalls(chainId, s, safe, toHex(crypto.getRandomValues(new Uint8Array(32))), now.held);
@@ -149,7 +149,7 @@ function Stops({ safe, chainId }: { safe: Address; chainId: number }) {
         </Field>
         {ok && <KV rows={[["You get at least", `${usdc(least)} USDC`]]} />}
         {wrong && <p className="err">{wrong}</p>}
-        {d && !d.ready && <p className="err">Turn on standing orders in the wallet&apos;s Settings first.</p>}
+        {d && !d.ready && <p className="err">Turn on standing orders.</p>}
         {waiting !== null ? (
           <Progress startedAt={waiting} ms={chainId === 1 ? 20000 : 6000} label="Waiting for the network" />
         ) : (

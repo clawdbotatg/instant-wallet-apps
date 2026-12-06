@@ -8,7 +8,7 @@ import { NATIVE, NETS, SETTLEMENT, VAULT_RELAYER, abi as coin, needs, type Held,
  * runs: CoW's watch tower posts each part when its time comes, a solver fills it, and the settlement contract asks
  * the wallet (ERC-1271) whether the part is real. The wallet's fallback handler passes that question to
  * ComposableCoW, which is why the wallet must be on the ExtensibleFallbackHandler with ComposableCoW as the checker
- * for CoW's orders. The wallet makes that change itself (its Settings): an app can't call into the wallet.
+ * for CoW's orders. The wallet makes that change itself (a bar over the app): an app can't call into the wallet.
  *
  * What bounds a plan is the approval: exactly the plan's total, on top of what other orders wait for.
  */

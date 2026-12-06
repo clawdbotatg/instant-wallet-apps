@@ -65,7 +65,7 @@ function Allowances({ safe, chainId }: { safe: Address; chainId: number }) {
   const [waiting, setWaiting] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text?: string } | null>(null);
   const [t0] = useState(Date.now);
-  const q = useQuery({ queryKey: ["allowance", chainId, safe], refetchInterval: 30_000, queryFn: () => read(client, chainId, safe) });
+  const q = useQuery({ queryKey: ["allowance", chainId, safe], refetchInterval: x => (x.state.data && !x.state.data.on ? 4_000 : 30_000), queryFn: () => read(client, chainId, safe) });
   const d = q.data;
   const giver = isAddress(from.trim()) ? getAddress(from.trim()) : null;
   const tq = useQuery({
@@ -117,7 +117,7 @@ function Allowances({ safe, chainId }: { safe: Address; chainId: number }) {
   const give = () =>
     run(async () => {
       const now = await read(client, chainId, safe);
-      if (!now.on) throw new Error("Turn on allowances in Settings first.");
+      if (!now.on) throw new Error("Turn on allowances first.");
       return giveCalls(who!, token, amount!, PERIODS[every], now.known.includes(who!.toLowerCase()));
     });
   const can = (a: Allowance) => {
@@ -155,7 +155,7 @@ function Allowances({ safe, chainId }: { safe: Address; chainId: number }) {
               <Tabs options={["Day", "Week", "Month"] as const} value={every} onChange={setEvery} />
             </Field>
             {wrong && <p className="err">{wrong}</p>}
-            {d && !d.on && <p className="err">Turn on allowances in the wallet&apos;s Settings first.</p>}
+            {d && !d.on && <p className="err">Turn on allowances.</p>}
             {bar || (
               <Go busy={busy} disabled={!idle || !who || !amount || amount <= 0n || !!wrong || !d?.on} onClick={give}>
                 Give allowance
