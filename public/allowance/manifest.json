@@ -1,0 +1,7 @@
+{
+  "name": "Allowance",
+  "description": "Let another wallet take a set amount of USDC or ETH each day, week or month. Safe's allowance module.",
+  "iconPath": "icon.svg",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "safe_apps_permissions": []
+}

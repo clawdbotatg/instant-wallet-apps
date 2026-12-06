@@ -1,3 +1,4 @@
+import { AllowanceApp } from "./allowance/AllowanceApp";
 import { BorrowApp } from "./borrow/BorrowApp";
 import { EarnApp } from "./earn/EarnApp";
 import { DailyApp } from "./daily/DailyApp";
@@ -18,6 +19,7 @@ export function App() {
   if (path === "/ladder") return <LadderApp />;
   if (path === "/daily") return <DailyApp />;
   if (path === "/stop") return <StopApp />;
+  if (path === "/allowance") return <AllowanceApp />;
   return (
     <Page title="Instant Wallet Apps">
       <p className="big">
@@ -47,6 +49,9 @@ export function App() {
         </div>
         <div>
           <a href="/stop">Stop loss</a>: sell your ETH if its price drops to a line (CoW)
+        </div>
+        <div>
+          <a href="/allowance">Allowance</a>: let another wallet take a set amount each day, week or month (Safe&apos;s allowance module)
         </div>
       </div>
     </Page>
